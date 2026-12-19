@@ -38,6 +38,15 @@ NAMES = {
     "permanent_shear_deformation": "Kalıcı kayma şekil değiştirmesi"
 }
 
+FLOORS = {
+    "core_crushing": "D",
+    "cover_crushing": "B",
+    "cover_spalling": "B",
+    "rebar_fracture": "D",
+    "permanent_axial_shortening": "D",
+    "permanent_shear_deformation": "D"
+}
+
 # Deneysel, doğrulanmamış başlangıç eşiği.
 CONFIDENCE = 0.50
 
@@ -125,49 +134,313 @@ def detect_damage(data):
     return rows, buffer.getvalue()
 
 
+def fuse(base, floors):
 
-from element_rules import FLOORS, parse_number, buckling_grade, pending_types
+    # Değerlendirilemez sonuç korunur.
+    if base not in GRADES:
+        return base
 
-def review(data,key):
-    accepted, dismissed, rows = [], [], []
-    err = rbm = ratio = delta_mm = None
+    valid = [
+        x for x in floors
+        if x in GRADES
+    ]
+
+    return max(
+        [base] + valid,
+        key=GRADES.index
+    )
+
+
+def automatic_candidate(base, detections):
+
+    floors = [
+        FLOORS[d["class"]]
+        for d in detections
+        if d["class"] in FLOORS
+        and d["confidence"] >= CONFIDENCE
+    ]
+
+    return fuse(base, floors)
+
+
+def parse_number(value):
+
+    if not str(value).strip():
+        return None
+
+    number = float(
+        str(value).strip().replace(",", ".")
+    )
+
+    if not math.isfinite(number) or number <= 0:
+        raise ValueError(
+            "Ölçümler pozitif ve sonlu olmalıdır."
+        )
+
+    return number
+
+
+def buckling_grade(delta_px, s_px, s_mm=None):
+
+    ratio = delta_px / s_px
+
+    delta_mm = (
+        ratio * s_mm
+        if s_mm is not None else None
+    )
+
+    equal_ratio = math.isclose(
+        ratio, 0.05, abs_tol=1e-9
+    )
+
+    equal_mm = (
+        delta_mm is not None
+        and math.isclose(
+            delta_mm, 15.0, abs_tol=1e-8
+        )
+    )
+
+    grade = None
+
+    if (
+        ratio > 0.05 and not equal_ratio
+    ) or (
+        delta_mm is not None
+        and delta_mm > 15
+        and not equal_mm
+    ):
+        grade = "D"
+
+    elif (
+        ratio < 0.05
+        and not equal_ratio
+        and delta_mm is not None
+        and delta_mm < 15
+        and not equal_mm
+    ):
+        grade = "C"
+
+    return ratio, delta_mm, grade
+
+
+def buckling_score(rows):
+    return max((d["confidence"] for d in rows if d["class"]=="rebar_buckling"),default=None)
+
+def show_model3(data, base, key, mode=None):
+
+    st.divider()
+
+    st.header("Model 3 — YOLO Hasar Analizi")
+
+    st.caption(
+        "YOLO11s · 640 piksel · CPU · "
+        "Deneysel nesne tespiti"
+    )
+
     try:
-        with st.spinner("YOLO ile hasar bölgeleri aranıyor…"):
-            rows, annotated = detect_damage(data)
-    except Exception as exc:
-        err = str(exc)
-        st.warning("YOLO çalışmadı. Bulguları elle kontrol edin. " + err)
-    if rows:
-        st.image(annotated,caption="YOLO adayları • mühendis kontrolü gerekli",width=340)
-        st.dataframe(pd.DataFrame([{"Hasar":NAMES[r["class"]],"Skor (%)":round(r["confidence"]*100,1)} for r in rows]),hide_index=True)
-    elif not err:
-        st.caption("YOLO aday bulamadı. Görüntüyü ayrıca inceleyin.")
-    labels = dict(NAMES)
-    labels["exposed_rebar"]="Depremde kabuk betonu dökülerek açığa çıkan donatı"
-    options=sorted(pending_types(rows))
-    for k in options:
-        answer=st.radio(labels[k],["İncelenmedi","Doğrula","Dışla"],horizontal=True,key=key+k)
-        if answer=="Doğrula": accepted.append(k)
-        if answer=="Dışla": dismissed.append(k)
-    accepted += st.multiselect("Ayrıca doğruladığınız hasarlar", [k for k in FLOORS if k not in options],
-                               format_func=labels.get,key=key+"extra",placeholder="Varsa seçin")
-    if "rebar_buckling" in accepted:
-        mode=st.radio("Boyuna donatı burkulması",["C/D henüz belirsiz","Hafif (C) — mühendis doğruladı","İleri (D) — mühendis doğruladı","RBM ile ölç"],key=key+"mode")
-        if mode.startswith("Hafif"): rbm="C"
-        if mode.startswith("İleri"): rbm="D"
-        if mode.startswith("RBM"):
-            st.caption("Kutu genişliği yerine donatı ekseninin yanal sapmasını ölçün.")
-            values=[st.text_input(label,key=key+str(i)) for i,label in enumerate(
-                ["Yanal sapma δ (px)","Etriye aralığı s (px)","Etriye aralığı s (mm)"])]
-            ok=st.checkbox("Ölçümler aynı düzlemde ve perspektif düzeltildi.",key=key+"rbm")
+
+        with st.spinner("YOLO analizi yapılıyor…"):
+
+            detections, annotated = detect_damage(data)
+
+    except Exception as e:
+
+        st.error(f"YOLO modülü çalışmadı: {e}")
+
+        return {
+            "model3_tahmin": None,
+            "model3_onayli_tahmin": base,
+            "yolo_hata": str(e)
+        }
+
+    original_col, detection_col = st.columns(2)
+    with original_col:
+        with Image.open(io.BytesIO(data)) as original:
+            st.image(ImageOps.exif_transpose(original).convert("RGB"),
+                     caption="Orijinal görüntü", width=320)
+    with detection_col:
+        st.image(annotated, caption="YOLO hasar adayları", width=320)
+
+    if detections:
+
+        frame = pd.DataFrame(detections)
+
+        frame["Hasar türü"] = frame["class"].map(
+            NAMES
+        )
+
+        frame["Güven skoru (%)"] = (
+            frame["confidence"] * 100
+        ).round(2)
+
+        st.dataframe(
+            frame[["Hasar türü", "Güven skoru (%)"]],
+            hide_index=True
+        )
+
+    else:
+
+        st.info(
+            "YOLO hasar adayı tespit etmedi. "
+            "Bu sonuç hasarsızlığı kanıtlamaz."
+        )
+
+    candidate = automatic_candidate(
+        base, detections
+    )
+
+    st.caption(
+        "Testte diğer hasar adaylarının eşiği "
+        "%50. Burkulma kontrolü YOLO listesindeki tüm burkulma adaylarıyla başlar (%25). Eşikler deneysel."
+    )
+
+    available = list(FLOORS)
+
+    confirmed = st.multiselect(
+        "Görsel incelemede doğruladığın "
+        "yapısal hasar türleri",
+        available,
+        format_func=lambda x: NAMES[x],
+        key=key+"_confirmed", placeholder="Hasar türü seçin"
+    )
+
+    floors = [
+        FLOORS[name] for name in confirmed
+    ]
+
+    # ======================================
+    # DONATI BURKULMASI OLCUM MODULU
+    # ======================================
+
+    ratio=delta_mm=rbm_class=None
+    checked=False
+    if mode=="RBM":
+        st.subheader("RBM — Donatı Burkulması Ölçümü")
+
+        st.caption(
+            "Orijinal görüntüden ölçülen yanal eksen "
+            "sapması ve etriye aralığı kullanılır. "
+            "YOLO kutu genişliği, burkulma değildir."
+        )
+
+        delta = st.text_input(
+            "Maksimum yanal sapma δ (piksel)",
+            key=key+"_delta"
+        )
+
+        spacing = st.text_input(
+            "Etriye aralığı s (piksel)",
+            key=key+"_spacing"
+        )
+
+        physical = st.text_input(
+            "Gerçek etriye aralığı s (mm) — opsiyonel",
+            key=key+"_physical"
+        )
+
+        checked = st.checkbox(
+            "Donatı burkulması doğrulandı; ölçümler "
+            "aynı düzlemde ve perspektif etkisi "
+            "giderilmiş görüntüden alındı.",
+            key=key+"_rbm_check"
+        )
+
+        rbm_class = None
+        ratio = None
+        delta_mm = None
+
+        if delta or spacing or physical:
+
             try:
-                dp,sp,sm=map(parse_number,values)
-                if dp and sp:
-                    ratio,delta_mm,g=buckling_grade(dp,sp,sm)
-                    st.write(f"δ/s = {ratio:.2%} • δ = {delta_mm:.2f} mm" if delta_mm is not None else f"δ/s = {ratio:.2%}")
-                    if ok: rbm=g
-                    if not g: st.warning("Ölçek eksik veya sınır değer. C/D ayrımını inceleyin.")
-            except ValueError as e: st.warning(str(e))
-    pending=sorted(pending_types(rows,accepted,dismissed))
-    return dict(accepted=accepted,pending=pending,dismissed=dismissed,rbm=rbm,ratio=ratio,
-                delta_mm=delta_mm,error=err,count=len(rows))
+
+                dp = parse_number(delta)
+                sp = parse_number(spacing)
+                sm = parse_number(physical)
+
+                if dp is None or sp is None:
+                    raise ValueError(
+                        "δ ve s piksel değerleri birlikte girilmeli."
+                    )
+
+                ratio, delta_mm, rbm_class = (
+                    buckling_grade(dp, sp, sm)
+                )
+
+                a, b, c = st.columns(3)
+
+                a.metric(
+                    "δ/s", f"%{ratio*100:.2f}"
+                )
+
+                b.metric(
+                    "δ (mm)",
+                    f"{delta_mm:.2f}"
+                    if delta_mm is not None else "—"
+                )
+
+                c.metric(
+                    "Burkulma kriteri",
+                    rbm_class or "Belirlenemedi"
+                )
+
+                if rbm_class and checked:
+                    floors.append(rbm_class)
+
+                elif not rbm_class:
+
+                    st.warning(
+                        "C/D ayrımı için fiziksel ölçek "
+                        "veya sınır değer incelemesi gerekli."
+                    )
+
+            except ValueError as e:
+
+                st.warning(str(e))
+
+    if mode in ("C","D"):
+        floors.append(mode)
+    final=fuse(base,floors)
+    if mode:
+        resolved=mode in ("C","D") or (checked and rbm_class in ("C","D")) or "D" in floors
+        if base not in GRADES or not resolved:
+            final=None
+        candidate=None
+    st.warning(
+        "Araştırma prototipi. Otomatik aday doğrulanmış "
+        "mühendislik kararı değildir. Yapı güvenliği "
+        "veya bina kullanım kararı için kullanılamaz."
+    )
+
+    return {
+        "model3_tahmin": candidate,
+        "model3_onayli_tahmin": final,
+        "yolo_tespit_sayisi": len(detections),
+        "yolo_onayli_hasarlar": ", ".join(confirmed),
+        "rbm_delta_s": ratio,
+        "rbm_delta_mm": delta_mm,
+        "rbm_sinif": rbm_class,
+        "rbm_onay": checked,
+        "yolo_hata": None
+    }
+
+
+def evaluate_model3(data, base):
+
+    try:
+
+        detections, _ = detect_damage(data)
+
+        return {
+            "model3_tahmin": automatic_candidate(
+                base, detections
+            ),
+            "yolo_tespit_sayisi": len(detections),
+            "yolo_hata": None
+        }
+
+    except Exception as e:
+
+        return {
+            "model3_tahmin": None,
+            "yolo_hata": str(e)
+        }

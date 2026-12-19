@@ -1,0 +1,31 @@
+CE491 | Model 4-R1 • Ara sunum tabanlı deneme
+
+Bu paket mevcut Model-4 veya Model-4.2 deposundaki model/ klasörünü kullanır.
+ZIP'i çıkartın. Ayrı bir test dalında ZIP içindeki dosyaları app.py ile aynı dizine
+yükleyin. Aynı adları değiştirin. model/ klasörünü, Supabase ayarlarını ve
+Streamlit Secrets içeriğini koruyun. 4.2'nin element_rules.py dosyası çağrılmaz.
+Streamlit'te güncel dalı ve app.py dosyasını seçin. Sol üstte MODEL 4-R1 görünmeli.
+Eski dalı koruyun. Veritabanı şemasında işlem gerekmez. Testte ortak depoya yazmayın.
+
+Kontrol sırası
+1. Duvar örneği • Burkulma adayı çıktığında genişlik alanları kapanır. Analizden
+sonra yalnız C/D aralığı gösterilir. Mühendis C veya D seçebilir veya orijinal
+RBM alanında ölçümleri doğrulayabilir. Örnek yazılım testi olarak δ=4 px, s=100 px,
+s=200 mm ile C, δ=6 px ile D denenebilir. Bunlar fotoğraftan ölçülmüş değerler
+değildir. Daha yüksek D tahmini korunur. Şüphe çözülmeden kayıt kapalıdır.
+Yanlış adayı açıkça dışlayınca normal akış geri gelir. YOLO'nun kaçırdığı burkulma
+elle belirtilmelidir. Otomatik performans testinde C/D belirsizliği sonuçsuz sayılır.
+2. Kolon • Ölçeksiz görüntüde O ve çatlak sinyali birlikteyse maske açılır.
+O, güvenlik kararı değildir. Ana fotoğraf ile yakın çekimi karıştırmayın.
+3. Kart • ornek_sentetik.png dosyasını yükleyin. ArUco kartıyla ayrıca ölç seçeneğini
+açın. Sağ yönünü seçin ve sentetik örnekteki kart geometrisini onaylayın.
+Gerçek testte PDF'yi %100 basıp siyah kareyi iki yönde de ölçün. Aynı düzlemde
+50 × 50 mm siyah kare ve tam beyaz kenarlık gereklidir. Ayrı yakın çekim önerilir.
+Yeşil alandaki çatlağı ve maskeyi kontrol edin. Kart ölçümü doğrulanmış fiziksel
+ölçüm yerine geçmez. Tek başına sınıfı değiştirmez. Kartlı ana kare görsel
+tahmini etkileyebilir. Referanslı gerçek numunelerle hata analizi yapılmalıdır.
+
+Bu sürümde eğitim yapılmadı. Görsel model, bina kuralları ve normal genişlik
+birleştirmesi ara sunumdaki gibidir. 4.1'in yalnız çatlak için sınıfı zorlayan
+kuralı ve diğer adaylara zorunlu onay akışı taşınmadı. Araştırma prototipidir.
+Resmî hasar tespiti veya yapı kullanım kararı için kullanılamaz.

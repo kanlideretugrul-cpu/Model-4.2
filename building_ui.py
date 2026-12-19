@@ -30,14 +30,15 @@ def record_element(data, filename, hash_value, payload, key):
     floor=a.text_input("Kat kodu",key=key+"_floor",help="Örnek: Z, B1, 1")
     code=b.text_input("Eleman kodu",key=key+"_code",help="Örnek: S01; aynı elemanda aynı kod")
     typ=c.selectbox("Eleman tipi",TYPES,key=key+"_type")
-    grade=st.selectbox("İnceleme ile doğrulanan eleman sınıfı",payload.get("izinli_siniflar",GRADES),index=None,key=key+"_grade")
+    allowed=payload.get("allowed_grades",GRADES)
+    grade=st.selectbox("İnceleme ile doğrulanan eleman sınıfı",allowed,index=None,key=key+"_grade")
     confirmed=st.checkbox("Yetkin incelemeye dayalı eleman sınıfını ve kimliğini doğruladım.",key=key+"_review")
-    if st.button("Fotoğrafı ve elemanı kaydet",key=key+"_save",disabled=not(building and floor.strip() and code.strip() and grade and confirmed)):
+    if st.button("Fotoğrafı ve elemanı kaydet",key=key+"_save",disabled=not(building and floor.strip() and code.strip() and grade in allowed and confirmed)):
         import io
         from PIL import Image
         with Image.open(io.BytesIO(data)) as im:
             mime=Image.MIME.get(im.format,"application/octet-stream")
-        safe_payload=json.loads(json.dumps({**payload,"filename":filename,"model_version":"Model4.2"},default=str))
+        safe_payload=json.loads(json.dumps({**payload,"filename":filename,"model_version":"Model4-R1"},default=str))
         db.save_element(building,floor,code,typ,grade,hash_value,data,mime,safe_payload)
         st.success("Eleman ve fotoğraf ortak depoya kaydedildi.")
 
