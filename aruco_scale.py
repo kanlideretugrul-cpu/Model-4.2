@@ -20,7 +20,9 @@ def corners(gray):
     scale=min(1.,1800/max(h,w))
     small=cv2.resize(gray,None,fx=scale,fy=scale,interpolation=cv2.INTER_AREA) if scale<1 else gray
     boxes,ids,_=detector.detectMarkers(small)
-    if ids is None or len(ids)!=1 or int(ids[0,0])!=MARKER_ID:
+    # OpenCV 4.x returns (N, 1), 5.x can return (N,).
+    marker_ids = np.asarray(ids).reshape(-1) if ids is not None else np.empty(0, dtype=int)
+    if marker_ids.size != 1 or int(marker_ids[0]) != MARKER_ID or len(boxes) != 1:
         raise ValueError("Tek bir CE491 kartı (ID 23) gerekli. Dört köşe ve beyaz kenar görünmeli.")
     pts=boxes[0].reshape(4,2).astype(np.float32)
     pts=(pts+.5)*np.float32([w/small.shape[1],h/small.shape[0]])-.5
