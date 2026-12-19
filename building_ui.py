@@ -38,7 +38,7 @@ def record_element(data, filename, hash_value, payload, key):
         from PIL import Image
         with Image.open(io.BytesIO(data)) as im:
             mime=Image.MIME.get(im.format,"application/octet-stream")
-        safe_payload=json.loads(json.dumps({**payload,"filename":filename,"model_version":"Model4-R1"},default=str))
+        safe_payload=json.loads(json.dumps({**payload,"filename":filename,"model_version":"Model4-R3"},default=str))
         db.save_element(building,floor,code,typ,grade,hash_value,data,mime,safe_payload)
         st.success("Eleman ve fotoğraf ortak depoya kaydedildi.")
 

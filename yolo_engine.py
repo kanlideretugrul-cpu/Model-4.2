@@ -317,34 +317,14 @@ def show_model3(data, base, key, mode=None):
     if mode=="RBM":
         st.subheader("RBM — Donatı Burkulması Ölçümü")
 
-        st.caption(
-            "Orijinal görüntüden ölçülen yanal eksen "
-            "sapması ve etriye aralığı kullanılır. "
-            "YOLO kutu genişliği, burkulma değildir."
-        )
-
-        delta = st.text_input(
-            "Maksimum yanal sapma δ (piksel)",
-            key=key+"_delta"
-        )
-
-        spacing = st.text_input(
-            "Etriye aralığı s (piksel)",
-            key=key+"_spacing"
-        )
-
-        physical = st.text_input(
-            "Gerçek etriye aralığı s (mm) — opsiyonel",
-            key=key+"_physical"
-        )
-
-        checked = st.checkbox(
-            "Donatı burkulması doğrulandı; ölçümler "
-            "aynı düzlemde ve perspektif etkisi "
-            "giderilmiş görüntüden alındı.",
-            key=key+"_rbm_check"
-        )
-
+        units=st.radio("Burkulma ölçüm birimi",["mm","piksel"],horizontal=True,key=key+"_unit")
+        if units=="piksel":
+            st.caption("Aynı düzlemde, perspektifi düzeltilmiş fotoğraf kullanın. YOLO kutusu sapmayı ölçmez.")
+        unit_key=key+units
+        delta=st.text_input(f"Maksimum yanal sapma δ ({units})",key=unit_key+"_delta")
+        spacing=st.text_input(f"Etriye aralığı s ({units})",key=unit_key+"_spacing")
+        physical=spacing if units=="mm" else st.text_input("Gerçek etriye aralığı s (mm)",key=unit_key+"_physical")
+        checked=st.checkbox("Burkulmayı ve ölçümlerin geçerliliğini doğruladım.",key=unit_key+str((delta,spacing,physical)))
         rbm_class = None
         ratio = None
         delta_mm = None
@@ -359,7 +339,7 @@ def show_model3(data, base, key, mode=None):
 
                 if dp is None or sp is None:
                     raise ValueError(
-                        "δ ve s piksel değerleri birlikte girilmeli."
+                        "δ ve s değerleri birlikte girilmeli."
                     )
 
                 ratio, delta_mm, rbm_class = (
@@ -389,7 +369,7 @@ def show_model3(data, base, key, mode=None):
                 elif not rbm_class:
 
                     st.warning(
-                        "C/D ayrımı için fiziksel ölçek "
+                        "Sınıf seçimi için fiziksel ölçek "
                         "veya sınır değer incelemesi gerekli."
                     )
 
@@ -416,6 +396,7 @@ def show_model3(data, base, key, mode=None):
         "model3_onayli_tahmin": final,
         "yolo_tespit_sayisi": len(detections),
         "yolo_onayli_hasarlar": ", ".join(confirmed),
+        "rbm_birim":units if mode=="RBM" else None,
         "rbm_delta_s": ratio,
         "rbm_delta_mm": delta_mm,
         "rbm_sinif": rbm_class,

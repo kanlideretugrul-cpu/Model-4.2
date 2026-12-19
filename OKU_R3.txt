@@ -1,0 +1,32 @@
+CE491 | Model 4-R3 • İki girdili araştırma prototipi
+
+R1 kurulu deponun test dalında ZIP içeriğini app.py ile aynı dizine koyun.
+Aynı adlı dosyaları değiştirin. model/ klasörü, veritabanı ve Secrets korunmalı.
+Ana sayfada MODEL 4-R3 görünmeli. Paket ağırlık içermez. Yeniden eğitim yapılmadı.
+
+Eleman fotoğrafını yükleyin. Varsa yalnız deprem kaynaklı taşıyıcı beton çatlağının
+ölçülmüş en geniş açıklığını mm olarak girin. Boş bırakmak ölçüm yok demektir.
+Analiz için ikinci fotoğraf veya ek onay gerekmez. Kayıt ekranı ayrıdır.
+
+Otomatik ölçüm için PDF'yi %100 basın. Siyah karenin her iki kenarı da 50 mm
+olmalı. Kartın beyaz kenarlarını ve dört köşesini gösterin. ÜST oku yukarıda
+ve kart çatlağın solunda olsun. Kart ile beton yüzeyi aynı düzlemde bulunmalı.
+Çatlak en geniş noktasında, siyah karenin sağ kenarından 13–63 mm sağdaki
+50 × 50 mm bölgede kalmalı. Kartın kapattığı hasar görülemez.
+Kartlı örnekte iki yöntem farklı sınıf verirse otomatik karar durur.
+
+Teknik sınırlar
+• YOLO ve MRDenseNet önce çalışır. YOLO'da çekirdek ezilmesi veya donatı kopması
+için %50 deneysel eşik kullanılır. Daha düşük skorlu adaylar incelemeye ayrılır.
+• Tek burkulma etiketi vardır. MRDenseNet C veya D önerirse bu yalnız görsel
+ön tahmindir. Şiddet ölçümü değildir. O/A/B önerirse sınıf verilmez.
+Burkulma görüldüğünde çatlak analizi yapılmaz. Tespit hatası mümkündür.
+• Başka belirleyici bulgu yoksa manuel giriş esas alınır. Kabuk hasarı veya
+açık donatı adayları ayrıca kontrol edilir. Ölçülen genişlikler için Ek 1
+Tablo 2.1 esas alınmıştır. https://www.resmigazete.gov.tr/eskiler/2025/06/20250622-1-1.pdf
+• Otomatik kartta sınıf için kenar ve maske aynı aralıkta, fark en fazla
+bir piksel olmalı ve görsel sınıf uyuşmalı. Bu deneysel bir kontroldür.
+Ölçek yoksa mm üretilmez. Maskeyle çelişen O askıya alınır.
+• CSV nihai_sinif araştırma tahminidir. Gerçek performans için bağımsız
+mühendis etiketli fotoğraflarda ölçümlü ve ölçümsüz testleri ayrı raporlayın.
+Uygulama resmî hasar tespiti veya güvenli kullanım kararı vermez.
