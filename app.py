@@ -72,9 +72,9 @@ def result_table(rows):
     structural=d[d.gercek.isin(['O','A','B','C','D'])].copy()
     valid=structural[structural.model3_tahmin.notna()] if 'model3_tahmin' in structural else structural.iloc[0:0]
     correct=int(valid.gercek.eq(valid.model3_tahmin).sum()) if len(valid) else 0
-    st.subheader('Model 4-R3 — genel başarı oranı')
+    st.subheader('Model 4-R4 — genel başarı oranı')
     if len(structural):
-        result_card('Model 4-R3 · genel başarı oranı',f'%{100*correct/len(structural):.2f}',None,f'{correct} / {len(structural)} doğru tahmin')
+        result_card('Model 4-R4 · genel başarı oranı',f'%{100*correct/len(structural):.2f}',None,f'{correct} / {len(structural)} doğru tahmin')
         a,b,c=st.columns(3)
         a.metric('Test fotoğrafı',len(structural))
         b.metric('Doğru tahmin',correct)
@@ -142,7 +142,7 @@ def show_original_reports():
                 else:st.warning('Matris dosyası bulunamadı; test sayfası çalışmaya devam eder.')
                 st.json(m)
         except (OSError,ValueError) as e:st.warning(f'Rapor okunamadı: {e}')
-    st.info('Birleşik Model 4-R3 için önceden ölçülmüş hasar sınıflandırma doğruluğu yoktur. Yukarıdaki raporlar ayrı görevleri gösterir.')
+    st.info('Birleşik Model 4-R4 için önceden ölçülmüş hasar sınıflandırma doğruluğu yoktur. Yukarıdaki raporlar ayrı görevleri gösterir.')
 def show_cracks(c):
     if not c:return
     a,b=st.columns(2)
@@ -155,13 +155,16 @@ def show_cracks(c):
         b.image(c['_mask'],caption='Tahmin edilen piksel maskesi',width=300)
     st.caption(f"Orijinal: {c['orijinal_boyut']} · İşlenen: {c['analiz_boyutu']}")
     if c['yeniden_boyutlandirildi']:st.warning('Bellek sınırı nedeniyle görüntü küçültüldü. Bu analizde mm ölçümü kapalı. Ölçüm için en uzun kenarı en fazla 1600 piksel olan orijinal yakın çekim/kırpılmış fotoğraf kullan; referansı aynı görüntüden ölç.')
-    table=pd.DataFrame({'Ölçüm':['Medyan','P95','Maksimum'],'px':[c['median_px'],c['p95_px'],c['max_px']],'mm (deneysel)':[c['median_mm'],c['p95_mm'],c['max_mm']]})
+    if c.get("yontem")=="subpixel":
+        st.caption("DeepCrack maskesi çatlağın konumunu gösterir. Genişlik düzeltilmiş fotoğraftaki parlaklık geçişlerinden hesaplanır.")
+        return
+    table=pd.DataFrame({'Ölçüm' :['Medyan','P95','Maksimum'],'px':[c['median_px'],c['p95_px'],c['max_px']],'mm (deneysel)':[c['median_mm'],c['p95_mm'],c['max_mm']]})
     st.dataframe(table.round(3),hide_index=True,use_container_width=True)
     if 'aruco_id' in c:return
     if c['otomatik_aday_mm'] is None:st.info('Otomatik genişlik sınıf kontrolüne uygun bulunmadı: ölçek, çözünürlük, maske veya örnek sayısı yetersiz olabilir.')
     else:st.caption('Maksimum maske genişliği deneysel adaydır; sıva çatlağı, birleşimler veya maske hataları sonucu büyütebilir. Fiziksel ölçümle doğrulanmalıdır.')
 
-st.sidebar.markdown('''<div class="ce-brand"><strong style="font-size:1.42rem;letter-spacing:-.025em;line-height:1.25">C491 / Hasar tespiti</strong><small>MODEL 4-R3 · ARAŞTIRMA PROTOTİPİ</small></div>''',unsafe_allow_html=True)
+st.sidebar.markdown('''<div class="ce-brand"><strong style="font-size:1.42rem;letter-spacing:-.025em;line-height:1.25">C491 / Hasar tespiti</strong><small>MODEL 4-R4 · ARAŞTIRMA PROTOTİPİ</small></div>''',unsafe_allow_html=True)
 st.sidebar.caption('Deprem sonrası hasar değerlendirme')
 DEPOT_READY=storage.gate()
 # Sidebar navigation: native buttons, with session-persistent selection.
@@ -257,7 +260,7 @@ if page.startswith('1'):
         _,_,h,r=result
         g=r['nihai_sinif']
         step_label("02","Hasar analizi")
-        result_card("Model 4-R3 · araştırma tahmini",("Görsel tahmin • "+str(g) if r["kaynak"]=="MRDenseNet" and g else NAMES[g] if g else "Ölçüm veya inceleme gerekli"),g,r["gerekce"])
+        result_card("Model 4-R4 · araştırma tahmini",("Görsel tahmin • "+str(g) if r["kaynak"]=="MRDenseNet" and g else NAMES[g] if g else "Ölçüm veya inceleme gerekli"),g,r["gerekce"])
         st.caption(f"Karar kaynağı • {r['kaynak']}   |   Çatlak analizi • {r['catlak_analizi']}")
         if r.get("kullanilan_mm"):st.metric("Genişlik",f"{r['kullanilan_mm']:.3f} mm")
         if r.get("kart_uyari"):st.info(r["kart_uyari"])
@@ -269,13 +272,13 @@ if page.startswith('1'):
             if "_preview" in c:
                 st.image(c["_preview"],width=420,caption="Yeşil çerçeve ölçüm alanını gösterir.")
                 st.caption(f"MRDenseNet görsel tahmini • {r['ham_tahmin']}   |   Kartlı görüntü görsel tahmini etkileyebilir.")
-                if r.get("kenar_mm") is not None and r.get("maske_mm") is not None:
-                    left,right=st.columns(2)
-                    left.metric("Kenar ölçümü",f"{r['kenar_mm']:.3f} mm")
-                    right.metric("Maske ölçümü",f"{r['maske_mm']:.3f} mm")
+                if r.get("kenar_mm") is not None:
+                    if not r.get("kullanilan_mm"):
+                        st.metric("Deneysel genişlik • doğrulama bekliyor",f"{r['kenar_mm']:.3f} mm")
+                    st.caption(f"{r['kesit_sayisi']} kesit • En geniş bölgede beş komşu kesitin medyanı. Turkuaz halka ölçüm yerini gösterir.")
             with st.expander("Çatlak maskesi ve ölçümler",expanded=not g):show_cracks(c)
         export={k:v for k,v in r.items() if not k.startswith("_")}
-        export.update(foto_id=img.name,model_version="Model4-R3")
+        export.update(foto_id=img.name,model_version="Model4-R4")
         if g and r["kontrol"]:
             st.warning("Bu ön tahmin için saha kontrolü gerekli. Otomatik kayıt kapalı.")
         if DEPOT_READY and g and not r["kontrol"]:
@@ -288,7 +291,7 @@ elif page.startswith('3'):
         except Exception as e:st.error(str(e))
     else:st.info('Bina kayıtları için ortak depo yapılandırması gerekir.')
 else:
-    st.caption('Başarı oranı Model 4-R3 otomatik adayının O/A/B/C/D test sonuçlarından hesaplanır. Belirsiz sonuçlar doğru sayılmaz. Eleman sayfası ile aynı karar sırası kullanılır.')
+    st.caption('Başarı oranı Model 4-R4 otomatik adayının O/A/B/C/D test sonuçlarından hesaplanır. Belirsiz sonuçlar doğru sayılmaz. Eleman sayfası ile aynı karar sırası kullanılır.')
     with st.expander('Özgün eğitim raporları — farklı görevler'):
         show_original_reports()
         st.write('YOLO11s 640 validation: mAP50 %25,70; mAP50–95 %13,70. Bunlar hasar sınıflandırma doğruluğu değildir.')

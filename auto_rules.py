@@ -39,11 +39,20 @@ def assess(raw,rows,width,card,pixel):
         c=None
     if c is not None:
         out.update(_detail=c,catlak_analizi='ArUco',kenar_mm=c.get('kart_tahmin_mm'),maske_mm=c.get('maske_kesit_mm'))
-        w=card_check(c)
+        if c.get("yontem")=="subpixel":
+            out.update(profil_medyan_mm=c.get("profil_medyan_mm"),kesit_sayisi=c.get("kesit_sayisi"),
+                       tarama_payi_mm=c.get("tarama_payi_mm"),sinir_yakin=c.get("sinir_yakin"))
+            w=c.get("kart_tahmin_mm")
+            if not c.get("olcum_adayi_uygun") or not band(w):
+                return done(None,"Yeterli sayıda güvenilir kesit bulunamadı. Daha yakın çekin veya ölçüm girin.","ArUco")
+            if c.get("sinir_yakin",True):
+                return done(None,"Ölçüm sınıf sınırına yakın. Çatlakölçer ile doğrulayıp genişliği girin.","ArUco")
+        else:
+            w=card_check(c)
         if w:
             out['kullanilan_mm']=w
             if raw==band(w):
-                return done(raw,'Kenar ve maske ölçümleri uyumlu. MRDenseNet aynı sınıfı önerdi.','ArUco ve MRDenseNet')
+                return done(raw,'Ölçüm kalite kontrolünü geçti. MRDenseNet aynı sınıfı önerdi.','ArUco ve MRDenseNet')
             return done(None,f'Kart ölçümü {band(w)}, görsel model {raw} öneriyor. Fiziksel genişliği girin.','Ölçüm uyuşmazlığı')
         return done(None,'Kart ölçümü yetersiz veya iki ölçüm uyuşmuyor. Fiziksel genişliği girin.','ArUco')
     p=pixel()

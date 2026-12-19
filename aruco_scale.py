@@ -141,17 +141,12 @@ def analyze_card(engine,data,direction):
     out=engine.analyze(patch,scale,visuals=True)
     out.update(info)
     out['otomatik_aday_mm']=None
-    coarse=transverse(out['_mask'],scale)
-    refined=edge_mask(patch,out['_mask'])
-    section=transverse(refined,scale) if refined is not None else None
-    out["maske_kesit_mm"]=coarse["en_genis_mm"] if coarse else None
-    if refined is not None:out["_edges"]=refined.astype(np.uint8)*255
-    if coarse and section and out['olcum_adayi_uygun']:
+    from subpixel import measure
+    out['yontem']='subpixel'
+    section=measure(patch,out['_mask'],scale)
+    if section:
         out.update(section)
-        out['kart_tahmin_mm']=section['en_genis_mm']
-        out['kesit_farki_mm']=abs(section["en_genis_mm"]-coarse["en_genis_mm"])
         cv2.circle(out['_overlay'],tuple(section['kesit_xy']),22,(0,220,190),3)
     else:
         out['olcum_adayi_uygun']=False
-        for k in ('median_mm','p95_mm','max_mm'):out[k]=None
     return out

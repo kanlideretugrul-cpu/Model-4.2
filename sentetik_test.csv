@@ -1,0 +1,12 @@
+﻿Nominal (mm);R3 (mm);R4 (mm);R4 ölçüm kontrolü
+0,1000;0,2168;;Yetersiz çözünürlük
+0,2000;0,2596;;Yetersiz çözünürlük
+0,3000;0,3587;0,3217;Görsel model kontrolüne uygun
+0,4000;0,4531;0,4166;Görsel model kontrolüne uygun
+0,5000;0,5407;0,5197;Sınıf sınırında
+0,6000;0,6521;0,6110;Görsel model kontrolüne uygun
+1,0000;1,1126;1,0049;Görsel model kontrolüne uygun
+2,8000;;2,8197;Görsel model kontrolüne uygun
+3,0000;;3,0218;Sınıf sınırında
+3,2000;;3,2392;Görsel model kontrolüne uygun
+3,5000;;3,5276;Görsel model kontrolüne uygun

@@ -1,0 +1,18 @@
+CE491 | Model 4-R4 | Deneysel çatlak genişliği
+
+Kurulum
+Mevcut Model 4-R1 veya R3 deposunun ayrı bir test dalına ZIP içindeki .py dosyalarını ve CE491_ArUco_50mm.pdf dosyasını app.py ile aynı dizine yükleyin. Aynı adları değiştirin. model/ klasörü, requirements.txt ve Secrets korunur. Yeni ağırlık gerekmez. Ana ekranda MODEL 4-R4 yazmalı. Veritabanına test verisi yazmayın.
+
+İlk test
+ornek_sentetik.png dosyasını eleman fotoğrafı olarak seçin. Genişliği boş bırakıp Hasarı analiz et düğmesine basın. Deneme ortamında yaklaşık 0,322 mm ve A çıktı. Aynı görüntünün yeniden boyutlandırılması, ekran görüntüsü alınması veya JPEG sıkıştırması sonucu değiştirebilir.
+
+Kendi fotoğrafınız
+PDF'yi gerçek boyutta (%100) basın. Siyah karenin iki kenarını kontrol edin (50 × 50 mm). Aynı düzlemde, beyaz çerçeve tam görünecek şekilde kartı çatlağın solunda tutun. ÜST oku yukarı baksın. Ölçüm bölgesi siyah karenin sağından 13–63 mm ötede, kare yüksekliğindeki alandır. Yeşil çerçeveyi ve turkuaz ölçüm noktasını kontrol edin. Bu alan dışındaki çatlaklar ölçülmez. Fotoğrafı net, dik ve gölgesiz çekin. Hasar gizlenmemeli.
+
+Karar akışı
+Yapısal hasar önceliği ve manuel giriş R3 ile aynı. Burkulma algılandığında çatlak analizi atlanır. Şiddet bilinmiyorsa tek etiketli YOLO modeli kesin bir ayrım yapamaz.
+ArUco ile düzeltilen bölgede DeepCrack merkez çizgiyi bulmaya yardım eder. Orijinal gri ton profillerinde yerel normale yakın beş yönde iki kenar arasındaki açıklık hesaplanır. Geçerli en kısa kesitler kullanılır. Beş komşu kesitin medyanları arasından en büyüğü alınır. Farklı yönleri taramak bazı geometrilerde düşük tahmine yol açabilir.
+Tipik profil 4 pikselden darsa, kontrast zayıfsa veya yeterli kesit yoksa güvenilir genişlik gösterilmez. Sınıf sınırında tarama payı en az bir piksel veya eşik duyarlılığından büyük olanıdır. İstatistiksel güven aralığı değildir. MRDenseNet ile uyuşmazlıkta otomatik sınıf durur. Model aynı fotoğrafı gördüğü için bağımsız fiziksel doğrulama değildir.
+
+sentetik_test.csv • 20 px/mm, aynı doku ve yol, yatay nominal genişliği değişen 11 yapay örnek. R3 ve R4 aynı görüntü ve DeepCrack maskesini kullandı. Her iki yöntemde de en geniş komşu beşli medyanı karşılaştırıldı. Kesit yönü ve geçerli noktalar değişebilir. Boş hücre ölçüm üretilemediğini gösterir. Sınır kontrolü sadece R4 ölçüm adımına aittir. 11 örnek bağımsız saha doğrulaması değildir. Gerçek ölçümü bilinen beton numunelerinde farklı açı ve aydınlatmalarla sınanmalıdır.
+Bu araştırma yazılımı resmî hasar tespiti veya yapı güvenliği kararı için kullanılamaz.
